@@ -41,6 +41,14 @@ table.boq td { padding: 6px 4px; }
 .mode3d #cv3 { display: block; }
 .mode3d #cv, .mode3d #zoomBox { display: none; }
 .mode3d #tools { opacity: .35; pointer-events: none; }
+#app.viewer { grid-template-columns: minmax(0, 1fr) 340px; }
+#app.viewer #tools, #app.viewer #menuBtn, #app.viewer #undoBtn, #app.viewer #redoBtn, #app.viewer #genBtn, #app.viewer #engBtn, #app.viewer #v3Btn, #app.viewer #floors [data-f=add], #app.viewer #stepSel, #app.viewer #scaleTxt, #app.viewer #hint { display: none; }
+#app.viewer #planName { width: auto; flex: 1; pointer-events: none; }
+.vw-leg { display: grid; gap: 6px; margin: 4px 0 8px; font-size: 14px; }
+.vw-leg div { display: flex; align-items: center; gap: 8px; }
+.vw-leg i { width: 22px; height: 14px; border-radius: 4px; flex: none; border: 1px solid rgba(0,0,0,.12); }
+.vw-leg b.ln { width: 26px; height: 5px; border-radius: 3px; flex: none; }
+table.sum tr.on td { background: var(--accent2); font-weight: 700; }
 #tools { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; overflow-y: auto; }
 #tools button { border: 0; background: transparent; border-radius: 12px; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--ink); }
 #tools button svg { width: 28px; height: 28px; }
@@ -104,6 +112,7 @@ textarea { width: 100%; min-height: 180px; font-family: ui-monospace, Menlo, mon
   #genBtn .long { display: none; }
   #planName { width: 110px; }
 }
+@media (max-width: 900px) and (orientation: portrait), (max-width: 700px) { #app.viewer { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr) minmax(0, 40vh); } }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { overflow: visible; height: auto; background: #fff; }
@@ -449,10 +458,23 @@ function drawPlan(fi, o) {
   /* room captions */
   for (const r of f.rooms) drawRoomText(r);
   drawRamps(fi);
+  drawPaths(fi);
   /* free labels */
   for (const l of f.labels) { const [x, y] = w2s(l.x, l.y); X.fillStyle = "#2B2A28"; X.font = `600 ${pxFont(l.size || 0.4, 10, 60)}px sans-serif`; X.textAlign = "center"; X.textBaseline = "middle"; X.fillText(l.text, x, y); }
   if (o.sel && styleOf().struct) drawEngLayer(fi);
   if (o.sel) drawSelection(f);
+}
+/* circulation paths (e.g. sterile / patient / dirty flows): coloured lines with an arrowhead */
+function drawPaths(fi) {
+  if (typeof V3 !== "undefined" && V3.paths === false) return;
+  for (const p of plan.floors[fi].paths || []) {
+    const P = p.pts.map(q => w2s(q[0], q[1])); if (P.length < 2) continue;
+    X.save(); X.strokeStyle = p.c; X.fillStyle = p.c; X.lineWidth = Math.max(3, (p.w || 0.14) * view.s); X.lineJoin = "round"; X.lineCap = "round"; if (p.dash) X.setLineDash([10, 7]);
+    X.beginPath(); P.forEach((q, i) => i ? X.lineTo(q[0], q[1]) : X.moveTo(q[0], q[1])); X.stroke(); X.setLineDash([]);
+    if (!p.noArrow) { const a = P[P.length - 2], b = P[P.length - 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), k = Math.max(11, 0.5 * view.s);
+      X.beginPath(); X.moveTo(b[0], b[1]); X.lineTo(b[0] - k * Math.cos(an - 0.45), b[1] - k * Math.sin(an - 0.45)); X.lineTo(b[0] - k * Math.cos(an + 0.45), b[1] - k * Math.sin(an + 0.45)); X.closePath(); X.fill(); }
+    X.restore();
+  }
 }
 /* chosen floor colour, lightened so labels stay readable on the 2D plan */
 function tint2D(hex) { const n = parseInt(hex.slice(1), 16), m = c => Math.round(c + (255 - c) * 0.45); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; }
@@ -507,7 +529,7 @@ function drawSelection(f) {
   const o = getSel(); if (!o) return;
   X.save(); X.strokeStyle = "#2F6FDB"; X.fillStyle = "#fff"; X.lineWidth = 2;
   if (sel.t === "room") {
-    pathPoly(o.pts); X.lineWidth = 3; X.stroke();
+    pathPoly(o.pts); X.lineWidth = 3; X.stroke(); if (window.VIEWER) { X.restore(); return; }
     const n = o.pts.length, hp = handlePx();
     /* edge lengths */
     X.font = `600 ${pxFont(0.3, 11, 14)}px sans-serif`; X.textAlign = "center"; X.textBaseline = "middle";
@@ -752,7 +774,7 @@ function movePinch() { const t = [...ptrs.values()].filter(q => q.type === "touc
   view.s = clamp(pinch.s * d / pinch.d, 4, 600); view.x = c[0] - pinch.w[0] * view.s; view.y = c[1] - pinch.w[1] * view.s; draw(); }
 
 function beginDrag() {
-  const a = act; a.started = true;
+  const a = act; a.started = true; if (window.VIEWER) a.pan = true;
   if (a.pan) { a.kind = "pan"; a.vx = view.x; a.vy = view.y; return; }
   const [x, y] = a.w;
   if (tool === "room") { a.kind = "drawRect"; a.a = snapPt(x, y); a.b = null; return; }
@@ -821,6 +843,7 @@ function endDrag(a) {
 }
 function tap(a) {
   const [x, y] = a.w;
+  if (window.VIEWER) { const h = hitAt(x, y); sel = h && h.t === "room" ? h : null; updatePanel(); draw(); return; }
   if (a.pan) return;
   if (tool === "select") { const h = hitAt(x, y); if (!h) return setSel(null); if (h.t === "vertex" || h.t === "edge") return; if (h.t === "rotate") { const o = getSel(), b = snapshot(); o.rot = ((o.rot || 0) + 90) % 360; commit(b); return; } if (h.t === "resize") return; return setSel(h.t, h.id); }
   if (tool === "poly") {
@@ -877,6 +900,7 @@ function shiftHouse(dx, dy, from) {
   const src = from || plan;
   plan.floors.forEach((f, i) => { const o = src.floors[i];
     f.rooms.forEach((r, k) => { r.pts = o.rooms[k].pts.map(p => [r3(p[0] + dx), r3(p[1] + dy)]); });
+    if (f.paths && o.paths) f.paths.forEach((pp, k) => { pp.pts = o.paths[k].pts.map(q => [r3(q[0] + dx), r3(q[1] + dy)]); });
     for (const key of ["opens", "items", "labels", "ramps"]) if (f[key]) f[key].forEach((q, k) => { q.x = r3(o[key][k].x + dx); q.y = r3(o[key][k].y + dy); }); });
 }
 function moveHouseBy(dx, dy) { if (!houseBox()) return; const b = snapshot(); shiftHouse(dx, dy, JSON.parse(b)); commit(b); }
@@ -884,7 +908,7 @@ function setbacks() { const B = houseBox(); if (!B || !plan.land) return null; r
 function deleteSel() { const o = getSel(); if (!o) return; const b = snapshot(), f = FL(), k = { room: "rooms", item: "items", open: "opens", label: "labels", ramp: "ramps" }[sel.t]; f[k] = f[k].filter(q => q !== o); sel = null; commit(b); }
 
 window.addEventListener("keydown", e => {
-  if (e.target.matches("input,textarea,select")) return;
+  if (window.VIEWER || e.target.matches("input,textarea,select")) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); doRedo(); return; }
   if (typeof V3 !== "undefined" && V3.on) return;
@@ -958,6 +982,7 @@ const $panel = document.getElementById("panel");
 function typeOptions(v) { return Object.entries(ROOM_TYPES).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t.n}</option>`).join(""); }
 function updatePanel() {
   panelSnap = snapshot();
+  if (window.VIEWER) { $panel.innerHTML = viewerHTML(); return; }
   if (typeof V3 !== "undefined" && V3.on) { $panel.innerHTML = panel3HTML(); return; }
   const o = getSel();
   if (poly) { $panel.innerHTML = `<h3>ห้องอิสระ</h3><p>วางแล้ว ${poly.length} มุม${poly.length >= 3 ? " · " + fmt(areaOf(poly)) + " ตร.ม." : ""}</p>
@@ -1259,10 +1284,12 @@ function normalizePlan(d) {
       if (!(isFinite(x) && isFinite(y))) continue;
       F.items.push({ id: uid(), type, x: r3(x), y: r3(y), w: num(it.w) > 0 ? num(it.w) : FURN[type].w, h: num(it.h) > 0 ? num(it.h) : FURN[type].h, rot: num(it.rot) || 0 });
     }
+    for (const pp of f.paths || []) if (Array.isArray(pp.pts) && pp.pts.length > 1 && /^#[0-9a-f]{6}$/i.test(pp.c || "")) F.paths = (F.paths || []).concat([{ c: pp.c, w: num(pp.w) > 0 ? num(pp.w) : 0.14, dash: !!pp.dash, noArrow: !!pp.noArrow, label: String(pp.label || "").slice(0, 60), pts: pp.pts.map(q => [r3(num(q[0])), r3(num(q[1]))]) }]);
     for (const l of f.labels || []) if (l.text && isFinite(num(l.x))) F.labels.push({ id: uid(), x: num(l.x), y: num(l.y), text: String(l.text).slice(0, 60), size: num(l.size) || 0.4 });
     p.floors.push(F);
   });
   if (!p.floors.some(f => f.rooms.length)) throw new Error("ไม่พบห้องที่ใช้ได้");
+  if (d.viewer && typeof d.viewer === "object") p.viewer = JSON.parse(JSON.stringify(d.viewer));
   return p;
 }
 function importText(txt) {
@@ -1575,6 +1602,7 @@ function build3D() {
     if (i === 0 && elev - SLAB > 0.02) for (const r of f.rooms) r.pts.forEach((p, k) => { const q = r.pts[(k + 1) % r.pts.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1;
       quad3(VB, [p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], elev - SLAB, q[1]], [p[0], elev - SLAB, p[1]], [ez / L, 0, -ex / L], [...hex3("#A39C90"), 1]); });
     if (i === 0) addRamps3D();
+    if (V3.paths !== false) addPaths3D(f, elev);
     /* walls with door / window cut-outs: inner skin in the room's colour, outer skin only where no room is next door */
     const EXT = hex3(st.ext);
     for (const r of f.rooms) {
@@ -1730,6 +1758,36 @@ function set3D(on) {
   if (on) { poly = null; sel = null; V3.upto = Math.min(V3.upto, plan.floors.length - 1); if (V3.upto < 0) V3.upto = plan.floors.length - 1; build3D(); view3Preset(V3.lastPreset || "iso"); }
   updatePanel(); draw();
 }
+/* read-only page for sharing: legend, camera presets, room list */
+function viewerCam(k) {
+  const B = houseBox() || [0, 0, 10, 10], span = Math.max(B[2] - B[0], B[3] - B[1]), c = [(B[0] + B[2]) / 2, 0, (B[1] + B[3]) / 2];
+  const P = { iso: { yaw: 0.35, pitch: 0.78, dist: span * 0.95 }, top: { yaw: 0, pitch: 1.5, dist: span * 1.05 }, front: { yaw: 0, pitch: 0.32, dist: span * 0.85 }, side: { yaw: -1.1, pitch: 0.5, dist: span * 0.8 } }[k];
+  Object.assign(V3, P, { t: c, need: true });
+}
+function viewerHTML() {
+  const v = plan.viewer || {}, f = FL(), on = V3.on, chip = (a, t, cls) => `<button data-vw="${a}" class="${cls ? "on" : ""}">${t}</button>`;
+  const selId = sel && sel.t === "room" ? sel.id : V3.sel && V3.sel.id;
+  const tot = f.rooms.reduce((s, r) => s + areaOf(r.pts), 0);
+  return `<h3 style="font-size:18px;line-height:1.3">${esc(plan.name)}</h3>${v.subtitle ? `<p class="mute" style="margin-top:-6px">${esc(v.subtitle)}</p>` : ""}
+    <div class="chips">${chip("3d", "3 มิติ", on)}${chip("2d", "ผัง 2 มิติ", !on)}${(f.paths || []).length ? chip("paths", "เส้นทางสัญจร", V3.paths !== false) : ""}</div>
+    ${on ? `<div class="chips" style="margin-top:8px">${chip("cut", "ตัดผนัง ดูภายใน", V3.cut)}${chip("full", "ผนังเต็มความสูง", !V3.cut)}</div>
+      <div class="chips" style="margin-top:8px">${chip("cam-iso", "มุมเฉียง")}${chip("cam-top", "มุมบน")}${chip("cam-front", "ด้านหน้า")}${chip("cam-side", "ด้านข้าง")}</div>
+      <p class="mute">ลากเพื่อหมุน · สองนิ้วถ่างเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · แตะห้องเพื่อดูชื่อ</p>` : `<p class="mute">สองนิ้วถ่างเพื่อซูม · ลากเพื่อเลื่อน · แตะห้องเพื่อดูชื่อ</p>`}
+    ${(v.legend || []).length ? `<h4>โซน</h4><div class="vw-leg">${v.legend.map(([c, t]) => `<div><i style="background:${esc(c)}"></i>${esc(t)}</div>`).join("")}</div>` : ""}
+    ${(f.paths || []).some(p => p.label) ? `<h4>เส้นทางสัญจร</h4><div class="vw-leg">${[...new Map(f.paths.filter(p => p.label).map(p => [p.label, p.c])).entries()].map(([t, c]) => `<div><b class="ln" style="background:${esc(c)}"></b>${esc(t)}</div>`).join("")}</div>` : ""}
+    <h4>ห้อง (${f.rooms.length} ห้อง)</h4><table class="sum">${f.rooms.map(r => `<tr class="${r.id === selId ? "on" : ""}"><td><span class="dot" style="background:${esc(r.floorColor || (ROOM_TYPES[r.type] || ROOM_TYPES.other).c)}"></span>${esc(r.name)}</td><td>${fmt(areaOf(r.pts))}</td></tr>`).join("")}
+      <tr class="tot"><td>รวม</td><td>${fmt(tot)} ตร.ม.</td></tr></table>
+    ${(v.notes || []).length ? `<h4>หมายเหตุ</h4>${v.notes.map(n => `<p class="mute" style="margin:4px 0">${esc(n)}</p>`).join("")}` : ""}`;
+}
+document.getElementById("panel").addEventListener("click", e => {
+  const b = e.target.closest("[data-vw]"); if (!b || !window.VIEWER) return; const k = b.dataset.vw;
+  if (k === "3d" && !V3.on) { set3D(true); V3.cut = true; build3D(); viewerCam("iso"); }
+  if (k === "2d" && V3.on) { set3D(false); fit(); }
+  if (k === "paths") { V3.paths = V3.paths === false; if (V3.on) build3D(); draw(); }
+  if (k === "cut" || k === "full") { V3.cut = k === "cut"; build3D(); }
+  if (k.startsWith("cam-")) viewerCam(k.slice(4));
+  updatePanel();
+});
 function panel3HTML() {
   const nf = plan.floors.length, up = Math.min(V3.upto, nf - 1);
   const chip = (on, attr, txt) => `<button ${attr} class="${on ? "on" : ""}">${txt}</button>`, st = styleOf();
@@ -1875,6 +1933,18 @@ function rampPanelHTML(rp) {
     <table class="sum" style="margin-top:8px">${L.map(([s, t]) => `<tr><td style="width:24px">${["✅", "⚠️", "❌"][s]}</td><td style="text-align:left;white-space:normal">${t}</td></tr>`).join("")}</table>
     <div class="btns"><button class="b del" data-a="del">🗑 ลบ</button></div>
     <p class="mute">ความยาวคำนวณจากความสูงพื้นชั้น 1 อัตโนมัติ (ยาว = สูง × ${G.S}) มีชานพักหน้าประตู ${fmt(RAMP_LAND)} ม. และพื้นที่ราบปลายทาง ${fmt(RAMP_LAND)} ม. · ลากเพื่อย้ายไปตามผนัง · เกณฑ์: กฎกระทรวงสิ่งอำนวยความสะดวกฯ พ.ศ. 2548 (ตามที่จำได้ ควรตรวจกับต้นฉบับ)</p>`;
+}
+function addPaths3D(f, y) {
+  for (const p of f.paths || []) {
+    const col = hex3(p.c), w = p.w || 0.14, P = p.pts;
+    for (let k = 0; k < P.length - 1; k++) {
+      const a = P[k], b = P[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue;
+      const an = Math.atan2(b[1] - a[1], b[0] - a[0]), last = k === P.length - 2 && !p.noArrow, Lb = last ? Math.max(0.01, L - 0.4) : L;
+      obox(VB, a[0] + (b[0] - a[0]) * Lb / L / 2, a[1] + (b[1] - a[1]) * Lb / L / 2, Lb + (k ? w : 0), w, y + 0.01, y + 0.045, an, col);
+      if (last) { const ux = Math.cos(an), uz = Math.sin(an), bx = b[0] - ux * 0.5, bz = b[1] - uz * 0.5, yy = y + 0.045;
+        poly3(VB, [[bx - uz * 0.28, yy, bz + ux * 0.28], [b[0], yy, b[1]], [bx + uz * 0.28, yy, bz - ux * 0.28]], [...col, 1], [0, 1, 0]); }
+    }
+  }
 }
 /* 3D: concrete ramp with handrails */
 function addRamps3D() {
@@ -2303,6 +2373,7 @@ document.getElementById("engOv").addEventListener("change", e => {
 /* ============================================================ boot */
 if (!load()) { plan = newPlan(); }
 $("stepSel").value = String(step);
+if (window.VIEWER) { document.getElementById("app").classList.add("viewer"); }
 renderFloors(); setTool("select"); updUndo();
 requestAnimationFrame(() => { resize(); fit(); });
 requestAnimationFrame(frame);
