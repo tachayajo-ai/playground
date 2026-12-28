@@ -290,6 +290,15 @@ const FD = {
   plant(w, h) { const r = Math.min(w, h) / 2; X.save(); X.fillStyle = "#E3F1D9"; circ(0, 0, r, true); X.restore(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; line(0, 0, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85); } },
   altar(w, h) { box(w, h); rr(-w / 2 + 0.12, -h / 2 + 0.08, w - 0.24, h - 0.16, 0.02); X.stroke(); rr(-w / 4, -h / 2 + 0.14, w / 2, h - 0.28, 0.02); X.stroke(); },
   table(w, h) { rr(-w / 2, -h / 2, w, h, 0.05); X.fill(); X.stroke(); },
+  ortable(w, h) { rr(-w / 2, -h / 2, w, h, 0.08); X.fill(); X.stroke(); line(-w / 2, -h / 2 + 0.45, w / 2, -h / 2 + 0.45); line(-w / 2, h / 2 - 0.6, w / 2, h / 2 - 0.6); X.save(); X.fillStyle = X.strokeStyle; X.fillRect(-0.12, -0.2, 0.24, 0.4); X.restore(); },
+  anes(w, h) { box(w, h); X.save(); X.lineWidth *= 2; line(-w / 2 + 0.08, -h / 2 + 0.1, w / 2 - 0.08, -h / 2 + 0.1); X.restore(); X.font = `${Math.min(w, h) * 0.32}px sans-serif`; X.textAlign = "center"; X.textBaseline = "middle"; X.fillStyle = X.strokeStyle; X.fillText("AM", 0, 0.06); },
+  orlight(w, h) { const r = Math.min(w, h) / 2; X.save(); X.setLineDash([0.08, 0.06]); circ(0, 0, r); X.restore(); circ(0, 0, r * 0.18, true); line(-r * 0.35, 0, r * 0.35, 0); line(0, -r * 0.35, 0, r * 0.35); },
+  scrub(w, h) { box(w, h); const n = Math.max(1, Math.round(w / 0.6)); for (let i = 0; i < n; i++) circ(-w / 2 + (i + 0.5) * w / n, 0.03, Math.min(0.2, h * 0.32)); },
+  stretcher(w, h) { rr(-w / 2, -h / 2, w, h, 0.1); X.fill(); X.stroke(); rr(-w / 2 + 0.08, -h / 2 + 0.08, w - 0.16, 0.3, 0.05); X.stroke(); line(-w / 2, h / 2 - 0.25, w / 2, h / 2 - 0.25); },
+  carm(w, h) { box(w, h * 0.45); X.save(); X.translate(0, -h * 0.1); X.beginPath(); X.arc(0, -h * 0.12, Math.min(w, h) * 0.45, Math.PI * 0.95, Math.PI * 0.05, false); X.lineWidth *= 3; X.stroke(); X.restore(); },
+  itable(w, h) { box(w, h); rr(-w / 2 + 0.06, -h / 2 + 0.06, w - 0.12, h - 0.12, 0.02); X.stroke(); },
+  bin(w, h) { const r = Math.min(w, h) / 2; X.save(); X.fillStyle = "#F6D7D5"; circ(0, 0, r, true); X.restore(); line(-r * 0.6, -r * 0.6, r * 0.6, r * 0.6); line(r * 0.6, -r * 0.6, -r * 0.6, r * 0.6); },
+  locker(w, h) { box(w, h); const n = Math.max(1, Math.round(w / 0.4)); for (let i = 1; i < n; i++) line(-w / 2 + i * w / n, -h / 2, -w / 2 + i * w / n, h / 2); },
   column(w, h) { X.save(); X.fillStyle = "#6E675E"; X.fillRect(-w / 2, -h / 2, w, h); X.restore(); X.strokeRect(-w / 2, -h / 2, w, h); },
   grab(w, h) { X.save(); X.fillStyle = "#2F6FDB"; X.strokeStyle = "#1E4FA8"; rr(-w / 2, -h / 2, w, h, Math.min(w, h) / 2); X.fill(); X.stroke(); X.restore(); },
   wchair(w, h) { rr(-w / 2 + 0.1, -h / 2 + 0.25, w - 0.2, h - 0.35, 0.06); X.fill(); X.stroke(); rr(-w / 2 + 0.1, -h / 2 + 0.1, w - 0.2, 0.15, 0.04); X.fill(); X.stroke();
@@ -323,6 +332,15 @@ const FURN = {
   wchair:   { n: "วีลแชร์",        w: 0.65, h: 1.05, d: "wchair" },
   grab:     { n: "ราวจับ",        w: 0.7, h: 0.06, d: "grab" },
   column:   { n: "เสา",           w: 0.25, h: 0.25, d: "column" },
+  ortable:  { n: "เตียงผ่าตัด",    w: 0.6, h: 2.0, d: "ortable" },
+  anes:     { n: "เครื่องดมยา",    w: 0.75, h: 0.7, d: "anes" },
+  orlight:  { n: "โคมไฟผ่าตัด",    w: 1.2, h: 1.2, d: "orlight" },
+  itable:   { n: "โต๊ะวางเครื่องมือ", w: 1.2, h: 0.6, d: "itable" },
+  scrub:    { n: "อ่างล้างมือผ่าตัด", w: 1.8, h: 0.6, d: "scrub" },
+  stretcher:{ n: "เปลนอนผู้ป่วย",   w: 0.7, h: 2.0, d: "stretcher" },
+  carm:     { n: "C-arm",         w: 0.8, h: 1.8, d: "carm" },
+  bin:      { n: "ถังขยะติดเชื้อ",   w: 0.5, h: 0.5, d: "bin" },
+  locker:   { n: "ตู้ล็อกเกอร์",     w: 1.8, h: 0.5, d: "locker" },
 };
 
 /* ============================================================ state */
@@ -416,7 +434,7 @@ function drawPlan(fi, o) {
     X.restore();
   }
   /* room fills */
-  for (const r of f.rooms) { pathPoly(r.pts); X.fillStyle = (ROOM_TYPES[r.type] || ROOM_TYPES.other).c; X.fill(); }
+  for (const r of f.rooms) { pathPoly(r.pts); X.fillStyle = r.floorColor ? tint2D(r.floorColor) : (ROOM_TYPES[r.type] || ROOM_TYPES.other).c; X.fill(); }
   /* stair treads */
   for (const r of f.rooms) if (r.type === "stair") drawTreads(r);
   for (const r of f.rooms) if (r.elder) { const sp = turnSpot(r, f); if (!sp) continue; const [x, y] = w2s(...sp);
@@ -436,6 +454,8 @@ function drawPlan(fi, o) {
   if (o.sel && styleOf().struct) drawEngLayer(fi);
   if (o.sel) drawSelection(f);
 }
+/* chosen floor colour, lightened so labels stay readable on the 2D plan */
+function tint2D(hex) { const n = parseInt(hex.slice(1), 16), m = c => Math.round(c + (255 - c) * 0.45); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; }
 function pathPoly(p) { X.beginPath(); p.forEach(([x, y], i) => { const [sx, sy] = w2s(x, y); i ? X.lineTo(sx, sy) : X.moveTo(sx, sy); }); X.closePath(); }
 function drawTreads(r) {
   const [a, b, c, d] = bbox(r.pts), vert = d - b >= c - a, n = Math.max(4, Math.round((vert ? d - b : c - a) / 0.27));
@@ -1493,8 +1513,8 @@ function roofRect(bb, y, type, dir, pitch, col, ext, o, axis) {
     const hw = hAt(o), hl = hAt(span - o); poly3(VB, [[xw, yt, z0], [xw, yt, z1], [xw, hw, z1], [xw, hw, z0]], ext, [k === 1 ? -1 : 1, 0, 0]);
     for (const [z, s] of [[z0 - WALL / 2, -1], [z1 + WALL / 2, 1]]) poly3(VB, [[xw, yt, z], [xw, hw, z], [xl, hl, z], [xl, yt, z]], ext, [0, 0, s]); }
 }
-const H3 = { bed1: .5, bed5: .5, bed6: .5, hbed: .6, wardrobe: 2.0, sofa: .45, armchair: .45, tv: .5, ctable: .42, dtable4: .75, dtable6: .75, desk: .75, counter: .9, fridge: 1.75, toilet: .42, basin: .85, shower: .04, tub: .55, washer: .85, car: .75, moto: 1.0, stairs: .2, altar: 1.0, plant: .45, wchair: .5, grab: .9, column: 2.85 };
-const C3 = { bed1: "#F2EEE6", bed5: "#F2EEE6", bed6: "#F2EEE6", hbed: "#E6EEF4", wardrobe: "#B08458", sofa: "#7C8FA6", armchair: "#7C8FA6", tv: "#5A5048", ctable: "#A57C55", dtable4: "#A57C55", dtable6: "#A57C55", desk: "#A57C55", counter: "#D9D4CB", fridge: "#E8ECEF", toilet: "#FFFFFF", basin: "#FFFFFF", shower: "#BFD9E6", tub: "#FFFFFF", washer: "#F3F5F6", car: "#C8463C", moto: "#3B3F46", stairs: "#BFA383", altar: "#C99A3A", plant: "#7A5232", wchair: "#3E6FB5", grab: "#9AA4AE", column: "#E8E2D6" };
+const H3 = { bed1: .5, bed5: .5, bed6: .5, hbed: .6, wardrobe: 2.0, sofa: .45, armchair: .45, tv: .5, ctable: .42, dtable4: .75, dtable6: .75, desk: .75, counter: .9, fridge: 1.75, toilet: .42, basin: .85, shower: .04, tub: .55, washer: .85, car: .75, moto: 1.0, stairs: .2, altar: 1.0, plant: .45, wchair: .5, grab: .9, column: 2.85, ortable: .85, anes: 1.5, orlight: 2.2, itable: .9, scrub: .9, stretcher: .7, carm: 1.7, bin: .7, locker: 1.9 };
+const C3 = { bed1: "#F2EEE6", bed5: "#F2EEE6", bed6: "#F2EEE6", hbed: "#E6EEF4", wardrobe: "#B08458", sofa: "#7C8FA6", armchair: "#7C8FA6", tv: "#5A5048", ctable: "#A57C55", dtable4: "#A57C55", dtable6: "#A57C55", desk: "#A57C55", counter: "#D9D4CB", fridge: "#E8ECEF", toilet: "#FFFFFF", basin: "#FFFFFF", shower: "#BFD9E6", tub: "#FFFFFF", washer: "#F3F5F6", car: "#C8463C", moto: "#3B3F46", stairs: "#BFA383", altar: "#C99A3A", plant: "#7A5232", wchair: "#3E6FB5", grab: "#9AA4AE", column: "#E8E2D6", ortable: "#8FA6BC", anes: "#D3D9DF", orlight: "#F4F6F8", itable: "#C9D1D8", scrub: "#E9EDF1", stretcher: "#E6EEF4", carm: "#E1E5EA", bin: "#D9534F", locker: "#B8C2CC" };
 function addItem3(it, y) {
   const a = rad(it.rot || 0), c = Math.cos(a), s = Math.sin(a), col = hex3(C3[it.type] || "#C8C2B8"), h = H3[it.type] || .6;
   const B = (u0, v0, u1, v1, y0, y1, k) => { const u = (u0 + u1) / 2, v = (v0 + v1) / 2; obox(VB, it.x + u * c - v * s, it.y + u * s + v * c, u1 - u0, v1 - v0, y + y0, y + y1, a, k || col); };
@@ -1519,6 +1539,14 @@ function addItem3(it, y) {
     case "plant": { const ph = Math.min(.4, w * .6), top = ph + Math.max(.3, it.w); B(-Math.min(.18, w * .4), -Math.min(.18, d * .4), Math.min(.18, w * .4), Math.min(.18, d * .4), 0, ph, col); B(-w * .8, -d * .8, w * .8, d * .8, ph, top, hex3("#5E9E4E")); break; }
     case "counter": B(-w, -d, w, d, 0, .86, hex3("#C9B79C")); B(-w, -d, w, d, .86, .9, col); if (!V3.cut) B(-w, -d, w, -d + .35, 1.5, 2.2, hex3("#C9B79C")); break;
     case "grab": B(-w, -d, w, d, .8, .85, col); break;
+    case "ortable": B(-.15, -.25, .15, .25, 0, .65, hex3("#6B7682")); B(-.3, -.35, .3, .35, 0, .08, hex3("#6B7682")); B(-w, -d, w, d, .65, .85, col); B(-w + .02, -d + .02, w - .02, d - .02, .85, .9, hex3("#3E5A73")); break;
+    case "anes": B(-w, -d, w, d, .05, 1.25, col); B(-w + .05, -d, w - .05, -d + .08, 1.25, 1.6, hex3("#2E3A46")); for (const u of [-1, 1]) for (const v of [-1, 1]) B(u * w - (u > 0 ? .08 : 0), v * d - (v > 0 ? .08 : 0), u * w + (u < 0 ? .08 : 0), v * d + (v < 0 ? .08 : 0), 0, .05, hex3("#333333")); break;
+    case "orlight": { const r = Math.min(w, d); B(-.04, -.04, .04, .04, 2.2, 3.2, hex3("#C9CED3")); B(-r * .55, -r * .2, -r * .05, r * .2, 2.0, 2.12, col); B(r * .05, -r * .2, r * .55, r * .2, 2.05, 2.17, col); B(-r * .2, -r * .2, r * .2, r * .2, 2.12, 2.2, hex3("#C9CED3")); break; }
+    case "itable": B(-w, -d, w, d, .82, .88, col); for (const u of [-1, 1]) for (const v of [-1, 1]) B(u * (w - .04) - .02, v * (d - .04) - .02, u * (w - .04) + .02, v * (d - .04) + .02, 0, .82, hex3("#9AA4AE")); break;
+    case "scrub": B(-w, -d, w, d, 0, .9, col); B(-w, -d, w, -d + .05, .9, 1.35, hex3("#D4DBE1")); { const n = Math.max(1, Math.round(it.w / .6)); for (let i = 0; i < n; i++) { const u = -w + (i + .5) * it.w / n; B(u - .02, -d + .05, u + .02, -d + .25, 1.1, 1.14, hex3("#8A939B")); } } break;
+    case "stretcher": B(-w, -d, w, d, .5, .62, hex3("#A9B4BF")); B(-w + .04, -d + .04, w - .04, d - .04, .62, .72, col); for (const u of [-1, 1]) for (const v of [-1, 1]) B(u * (w - .06) - .02, v * (d - .1) - .02, u * (w - .06) + .02, v * (d - .1) + .02, 0, .5, hex3("#6B7682")); break;
+    case "carm": B(-w, d * .1, w, d, 0, .9, col); B(-.08, -d * .2, .08, d * .2, .9, 1.7, col); B(-.08, -d, .08, -d * .6, .3, 1.7, col); B(-.08, -d, .08, d * .2, 1.6, 1.75, col); break;
+    case "bin": B(-w, -d, w, d, 0, .7, col); B(-w - .01, -d - .01, w + .01, d + .01, .7, .75, hex3("#B23B36")); break;
     case "wchair": B(-w + .1, -d + .1, w - .1, d - .1, .45, .52, col); B(-w + .1, -d + .1, w - .1, -d + .16, .52, .95, col); B(-w, -d + .3, -w + .05, -d + .9, 0, .62, hex3("#222222")); B(w - .05, -d + .3, w, -d + .9, 0, .62, hex3("#222222")); break;
     case "altar": B(-w, -d, w, d, 0, .55, col); B(-w * .7, -d * .8, w * .7, d * .6, .55, .8, col); B(-w * .35, -d * .6, w * .35, d * .2, .8, 1.05, col); break;
     default: B(-w, -d, w, d, 0, h, col);
